@@ -72,27 +72,89 @@ namespace Tests.BusinessTests
     }
 
     [TestMethod]
-    public void Logged_in_teller_is_sent_to_the_election_list()
+    public void Known_teller_is_sent_to_the_election_list()
     {
-      var identity = new ClaimsIdentity(new[] { new Claim("UserName", "teller") }, "Test");
-      Thread.CurrentPrincipal = new ClaimsPrincipal(identity);
-      var context = new HttpContext(new HttpRequest("", "http://localhost/", ""), new HttpResponse(new StringWriter()));
-      context.User = new GenericPrincipal(new GenericIdentity("teller"), new string[0]);
-      HttpContext.Current = context;
+      // Same shape as AccountController.LogOn: UserName claim, no name claim.
+      // IsLoggedInTeller is false here, which is the UAT miss.
+      SignIn(new[]
+      {
+        new Claim("UserName", "admin"),
+        new Claim("UniqueID", "A:admin"),
+        new Claim("IsKnownTeller", "true")
+      });
+      UserSession.IsKnownTeller = true;
 
-      var result = new RequireElectionPolicyViolationHandler().Handle(null) as RedirectResult;
+      UserSession.IsLoggedInTeller.ShouldEqual(false);
 
-      Assert.IsNotNull(result);
+      var result = Handle();
+
       result.Url.ShouldEqual("~/Dashboard/ElectionList");
     }
 
     [TestMethod]
-    public void Anyone_else_is_sent_home()
+    public void Anonymous_visitor_is_sent_home()
+    {
+      var result = Handle();
+
+      result.Url.ShouldEqual("~/");
+    }
+
+    [TestMethod]
+    public void Guest_teller_is_sent_home()
+    {
+      // A name claim makes IsLoggedInTeller true. The election list still
+      // requires a known teller, so a guest goes home.
+      SignIn(new[]
+      {
+        new Claim("UserName", "T:guest"),
+        new Claim("IsGuestTeller", "true"),
+        new Claim("UniqueID", "T:guest"),
+        new Claim(ClaimTypes.Name, "T:guest")
+      });
+      UserSession.IsGuestTeller = true;
+
+      UserSession.IsLoggedInTeller.ShouldEqual(true);
+      UserSession.IsKnownTeller.ShouldEqual(false);
+
+      var result = Handle();
+
+      result.Url.ShouldEqual("~/");
+    }
+
+    [TestMethod]
+    public void Voter_is_sent_home()
+    {
+      SignIn(new[]
+      {
+        new Claim("UniqueID", "V:voter@example.com"),
+        new Claim("VoterId", "voter@example.com"),
+        new Claim("VoterIdType", "Email"),
+        new Claim("IsVoter", "true")
+      });
+
+      UserSession.IsVoter.ShouldEqual(true);
+      UserSession.IsKnownTeller.ShouldEqual(false);
+
+      var result = Handle();
+
+      result.Url.ShouldEqual("~/");
+    }
+
+    private static void SignIn(Claim[] claims)
+    {
+      var identity = new ClaimsIdentity(claims, "ApplicationCookie");
+      var principal = new ClaimsPrincipal(identity);
+      Thread.CurrentPrincipal = principal;
+      var context = new HttpContext(new HttpRequest("", "http://localhost/", ""), new HttpResponse(new StringWriter()));
+      context.User = principal;
+      HttpContext.Current = context;
+    }
+
+    private static RedirectResult Handle()
     {
       var result = new RequireElectionPolicyViolationHandler().Handle(null) as RedirectResult;
-
       Assert.IsNotNull(result);
-      result.Url.ShouldEqual("~/");
+      return result;
     }
   }
 }

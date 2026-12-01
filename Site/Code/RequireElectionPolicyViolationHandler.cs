@@ -8,9 +8,13 @@ namespace TallyJ.Code
   {
     public ActionResult Handle(PolicyViolationException exception)
     {
-      // Logged-in tellers choose an election. Anyone else goes to the home page.
+      // Account holders are known tellers. That session flag is what opens
+      // Dashboard/ElectionList. Guest tellers, voters, and anonymous visitors
+      // cannot use that list, so they go home.
+      // IsLoggedInTeller stays false for an account holder: the sign-in cookie
+      // carries a UserName claim and no name claim, so Identity.Name is empty.
       // RedirectResult resolves "~/" when MVC executes it, and does not end the response.
-      var url = UserSession.IsLoggedInTeller ? "~/Dashboard/ElectionList" : "~/";
+      var url = UserSession.IsKnownTeller ? "~/Dashboard/ElectionList" : "~/";
       return new RedirectResult(url);
     }
   }
