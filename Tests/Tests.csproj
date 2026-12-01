@@ -136,6 +136,9 @@
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="FluentSecurity, Version=2.1.0.0, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>..\packages\FluentSecurity.2.1.0\lib\net40\FluentSecurity.dll</HintPath>
+    </Reference>
     <Reference Include="EntityFramework, Version=5.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089, processorArchitecture=MSIL">
       <SpecificVersion>False</SpecificVersion>
       <HintPath>..\Site\bin\EntityFramework.dll</HintPath>
@@ -330,6 +333,7 @@
     <Compile Include="BusinessTests\LoginAttemptLimitTests.cs" />
     <Compile Include="BusinessTests\JsonGetDeniedTests.cs" />
     <Compile Include="BusinessTests\PeopleModelTests.cs" />
+    <Compile Include="BusinessTests\RequireElectionPolicyTests.cs" />
     <Compile Include="BusinessTests\SortVotesTests.cs" />
     <Compile Include="BusinessTests\TestDbContext.cs" />
     <Compile Include="BusinessTests\TestDbSet.cs" />
