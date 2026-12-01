@@ -1,6 +1,4 @@
-using System.Web;
 using System.Web.Mvc;
-using System.Web.Routing;
 using FluentSecurity;
 using TallyJ.Code.Session;
 
@@ -10,14 +8,10 @@ namespace TallyJ.Code
   {
     public ActionResult Handle(PolicyViolationException exception)
     {
-      //TODO: want to record where we were trying to go
-
-      return new RedirectToRouteResult(new RouteValueDictionary(new
-      {
-        action = "ElectionList",
-        controller = "Dashboard",
-        area = ""
-      }));
+      // Logged-in tellers choose an election. Anyone else goes to the home page.
+      // RedirectResult resolves "~/" when MVC executes it, and does not end the response.
+      var url = UserSession.IsLoggedInTeller ? "~/Dashboard/ElectionList" : "~/";
+      return new RedirectResult(url);
     }
   }
 }

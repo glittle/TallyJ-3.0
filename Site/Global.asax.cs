@@ -75,6 +75,14 @@ public class MvcApplication : HttpApplication
         configuration.For<SetupController>().AddPolicy(new RequireElectionPolicy());
         configuration.For<SetupController>(x => x.Upload()).AddPolicy(new RequireElectionPolicy());
 
+        // Unity ResolveAll does not return the unnamed IPolicyViolationHandler registration,
+        // so the default name convention never sees RequireElectionPolicyViolationHandler.
+        configuration.Advanced.Violations(violations =>
+        {
+          violations.Of<RequireElectionPolicy>()
+            .IsHandledBy<RequireElectionPolicyViolationHandler>(() => new RequireElectionPolicyViolationHandler());
+        });
+
         //configuration.For<AccountController>(x => x.LogOn()).DenyAuthenticatedAccess();
         //configuration.For<AccountController>(x => x.Register()).DenyAuthenticatedAccess();
         configuration.For<AccountController>(x => x.ChangePassword()).DenyAnonymousAccess();
@@ -158,7 +166,11 @@ public class MvcApplication : HttpApplication
 
     if (mainException.Message == "Anonymous access denied")
     {
-      Response.StatusCode = (int)HttpStatusCode.Unauthorized;
+      if (!Response.HeadersWritten)
+      {
+        Response.StatusCode = (int)HttpStatusCode.Unauthorized;
+      }
+
       Response.Redirect(url);
       Response.End();
       return;
@@ -174,13 +186,19 @@ public class MvcApplication : HttpApplication
       if (mainMsg.Contains("dbo.Sessions")
           || mainMsg.Contains("The request was aborted")
           || mainMsg.Contains("The client disconnected")
+          || mainMsg.Contains("The remote host closed the connection")
           || mainMsg.Contains("does not implement IController.")
           || mainMsg.Contains("controller for path '/favicon.ico'")
           || mainMsg.Contains("controller for path '/apple-touch-icon")
          )
       {
-        // set response to not found
-        Response.StatusCode = (int)HttpStatusCode.NotFound;
+        // Known noise, including a browser that closed the connection. Do not log it.
+        // Setting the status once headers are out throws "Server cannot set status...".
+        if (!Response.HeadersWritten)
+        {
+          Response.StatusCode = (int)HttpStatusCode.NotFound;
+        }
+
         return;
       }
 
@@ -234,6 +252,7 @@ public class MvcApplication : HttpApplication
       //   sendToRemoteLog = false;
       // }
       // else
+      if (!Response.HeadersWritten)
       {
         Response.StatusCode = 500;
       }

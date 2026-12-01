@@ -1,4 +1,3 @@
-using System.Web;
 using FluentSecurity;
 using FluentSecurity.Policy;
 using TallyJ.Code.Session;
@@ -17,14 +16,9 @@ namespace TallyJ.Code
         return PolicyResult.CreateSuccessResult(this);
       }
 
-      // determine if they are logged in or not
-      var url = VirtualPathUtility.ToAbsolute(UserSession.IsLoggedInTeller ? "~/Dashboard/ElectionList" : "~/");
-
-      var response = HttpContext.Current.Response;
-      response.Clear();
-      response.Redirect(url);
-      response.End();
-
+      // Do not redirect here. Response.Redirect ends the response, and FluentSecurity
+      // still treats the failure as an exception. The error handlers then try to set
+      // status 500 after those headers have already been sent.
       return PolicyResult.CreateFailureResult(this, "Election must be selected");
     }
 
